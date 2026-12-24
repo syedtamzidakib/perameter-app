@@ -1,1 +1,23 @@
-{"name":"PERAmeter","short_name":"PERAmeter","description":"Routine, exams, GPA, cover pages and file tools for students.","start_url":"./","scope":"./","display":"standalone","background_color":"#ffd43a","theme_color":"#ffd43a","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{
+  "id": "./",
+  "name": "PERAmeter",
+  "short_name": "PERAmeter",
+  "description": "Routine, exams, GPA, cover pages, PDF tools and more for students.",
+  "lang": "en",
+  "categories": ["education", "productivity"],
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffd43a",
+  "theme_color": "#ffd43a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Study", "url": "./#study" },
+    { "name": "Tools", "url": "./#tools" }
+  ]
+}

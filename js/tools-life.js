@@ -60,7 +60,7 @@ window.Screens.push(function (U) {
     const show = () => {
       const a = dob.value && on.value ? C.age(dob.value, on.value) : null;
       const s = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
-      out.replaceChildren(h('span', null, 'Age'), h('strong', null, a ? s(a.years, 'year') : '–'), h('p', null, a ? s(a.months, 'month') + ' and ' + s(a.days, 'day') : dob.value && on.value ? 'The birth date has to come first.' : 'Choose your date of birth.'));
+      out.replaceChildren(h('span', null, 'Age'), h('strong', { class: a ? null : 'dash' }, a ? s(a.years, 'year') : '–'), h('p', null, a ? s(a.months, 'month') + ' and ' + s(a.days, 'day') : dob.value && on.value ? 'The birth date has to come first.' : 'Choose your date of birth.'));
       more.textContent = a ? a.total.toLocaleString('en') + ' days in total. ' + (a.birthday ? 'Next birthday in ' + s(a.birthday, 'day') + '.' : 'Happy birthday!') : '';
     };
     const dob = input('', { id: 'dob', type: 'date', oninput: () => show() }), on = input(L.isoDay(new Date()), { id: 'on', type: 'date', oninput: () => show() });

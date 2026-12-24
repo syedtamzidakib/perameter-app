@@ -5,7 +5,7 @@ window.Screens.push(function (U) {
   const { h, btn, field, input, select, area, work, saveCard, page, toast, form, render, save, fileName, cross, copy } = U, L = Logic, C = Calc;
   const D = () => Store.data;
   const whole = (el, max) => { const v = Number(el.value); return el.value !== '' && Number.isInteger(v) && v >= 0 && v <= max ? v : null; };
-  const big = (label, value, text) => [h('span', null, label), h('strong', null, value), h('p', null, text)];
+  const big = (label, value, text) => [h('span', null, label), h('strong', { class: value === '–' ? 'dash' : null }, value), h('p', null, text)];
   const num = (id, value, props) => input(value, Object.assign({ id, type: 'number', inputmode: 'decimal', min: 0, step: 'any' }, props));
 
   function attendance() {

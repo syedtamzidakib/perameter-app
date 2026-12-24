@@ -1,4 +1,4 @@
-/* Pure rules and calculations. No page access here, so tests.html can check every function. */
+/* Pure rules and calculations. No page access here, so tests/unit.html can check every function. */
 (function () {
   'use strict';
 
@@ -195,6 +195,7 @@
       decks: list(r.decks, 300).filter(x => text(x.name, 60).trim()).map(x => ({ id: id(), name: text(x.name, 60), cards: list(x.cards, 2000).filter(k => text(k.q, 500) && text(k.a, 1000)).map(k => ({ q: text(k.q, 500), a: text(k.a, 1000) })) })),
       notes: list(r.notes, 2000).map(x => ({ id: id(), title: text(x.title, 120), body: text(x.body, 50000), at: Number.isFinite(x.at) ? x.at : 0 })),
       spend: list(r.spend, 20000).filter(x => Number.isInteger(x.amount) && x.amount > 0 && x.amount < 1e13 && parseDay(x.date)).map(x => ({ id: id(), amount: x.amount, what: text(x.what, 80), cat: text(x.cat, 30) || "Other", date: x.date })),
+      backupAt: Number.isFinite(r.backupAt) && r.backupAt > 0 ? r.backupAt : 0,
       budget: Number.isInteger(r.budget) && r.budget > 0 && r.budget < 1e13 ? r.budget : 0,
       bill: list(r.bill, 60).map(x => ({ name: text(x.name, 40), paid: text(x.paid, 12) })),
       focus: { day: r.focus && parseDay(r.focus.day) ? r.focus.day : "", count: r.focus && Number.isInteger(r.focus.count) && r.focus.count > 0 ? r.focus.count : 0 },

@@ -21,10 +21,10 @@
   const btn = (label, onclick, cls, extra) => h('button', Object.assign({ type: 'button', class: cls, onclick }, extra), label);
 
   let toastTimer;
-  function toast(msg, undo) {
+  function toast(msg, undo, label) {
     clearTimeout(toastTimer);
     toastBox.replaceChildren(h('div', null, h('span', null, msg),
-      undo && btn('Undo', () => { toastBox.replaceChildren(); undo(); }, 'undo')));
+      undo && btn(label || 'Undo', () => { toastBox.replaceChildren(); undo(); }, 'undo')));
     toastTimer = setTimeout(() => toastBox.replaceChildren(), undo ? 8000 : 5000);
   }
 
@@ -72,27 +72,36 @@
   }
 
   /* ---- add and edit ---- */
+  // Opens Google Calendar with the details filled in. The student decides there whether to save it.
+  const calendarLink = x => h('p', { class: 'note' }, h('a', { class: 'more', href: Calc.calendarUrl(x, new Date()), target: '_blank', rel: 'noopener noreferrer' }, 'Add to Google Calendar'), 'for a reminder on your phone');
+
   function editClass(item, day) {
     const now = new Date();
     const subject = input(item ? item.subject : '', { maxlength: 60, list: 'subjects' });
     const names = [...new Set(D().classes.map(c => c.subject))];
-    const dayS = select(String(item ? item.day : day === undefined ? now.getDay() : day), L.DAYS.map(d => [d[0], L.DAY_NAMES[d[0]]]));
+    const days = new Set([item ? item.day : day === undefined ? now.getDay() : day]);
+    const dayS = item ? select(String(item.day), L.DAYS.map(d => [d[0], L.DAY_NAMES[d[0]]]))
+      : h('div', { class: 'days', role: 'group', 'aria-labelledby': 'days-label' }, L.DAYS.map(d => btn(d[1], e => {
+        if (days.has(d[0])) days.delete(d[0]); else days.add(d[0]);
+        e.currentTarget.setAttribute('aria-pressed', String(days.has(d[0])));
+      }, null, { 'aria-label': L.DAY_NAMES[d[0]], 'aria-pressed': String(days.has(d[0])) })));
     const start = input(item ? item.start : '09:00', { type: 'time' }), end = input(item ? item.end : '10:00', { type: 'time' });
     const room = input(item ? item.room : '', { maxlength: 40 });
     form(item ? 'Edit class' : 'Add a class', [
       field('Subject', subject), h('datalist', { id: 'subjects' }, names.map(n => h('option', { value: n }))),
-      field('Day', dayS), h('div', { class: 'pair' }, field('Starts', start), field('Ends', end)), field('Room (optional)', room)
+      item ? field('Day', dayS) : h('div', { class: 'field' }, h('b', { id: 'days-label' }, 'Days'), dayS), h('div', { class: 'pair' }, field('Starts', start), field('Ends', end)), field('Room (optional)', room), item && calendarLink(item)
     ], item ? 'Save changes' : 'Add class', () => {
       if (!subject.value.trim()) return 'Add the subject name.';
       if (!L.isTime(start.value) || !L.isTime(end.value)) return 'Set a start and end time.';
       if (L.mins(end.value) <= L.mins(start.value)) return 'The class has to end after it starts.';
-      const c = item || { id: L.id() };
-      Object.assign(c, { subject: subject.value.trim(), day: +dayS.value, start: start.value, end: end.value, room: room.value.trim() });
-      if (!item) D().classes.push(c);
-      shownDay = c.day;
-      const other = L.clash(D().classes, c);
+      if (!item && !days.size) return 'Choose at least one day.';
+      const same = { subject: subject.value.trim(), start: start.value, end: end.value, room: room.value.trim() };
+      const saved = item ? [Object.assign(item, same, { day: +dayS.value })] : L.DAYS.filter(d => days.has(d[0])).map(d => Object.assign({ id: L.id(), day: d[0] }, same));
+      if (!item) D().classes.push(...saved);
+      if (!saved.some(c => c.day === shownDay)) shownDay = saved[0].day;
+      const other = saved.map(c => L.clash(D().classes, c)).find(Boolean);
       const ok = save(); render();
-      if (ok) toast(other ? 'Saved. It overlaps with ' + other.subject + ' at ' + L.clock(other.start) + '.' : 'Class saved');
+      if (ok) toast(other ? 'Saved. It overlaps with ' + other.subject + ' at ' + L.clock(other.start) + '.' : saved.length > 1 ? 'Saved on ' + saved.length + ' days' : 'Class saved');
     }, item && (() => removeItem('classes', item)));
   }
 
@@ -101,7 +110,7 @@
     const date = input(item ? item.date : '', { type: 'date' }), time = input(item ? item.time : '', { type: 'time' });
     const place = input(item ? item.place : '', { maxlength: 60 });
     form(item ? 'Edit exam' : 'Add an exam', [field('Subject', subject),
-      h('div', { class: 'pair' }, field('Date', date), field('Time (optional)', time)), field('Room or centre (optional)', place)
+      h('div', { class: 'pair' }, field('Date', date), field('Time (optional)', time)), field('Room or centre (optional)', place), item && calendarLink(item)
     ], item ? 'Save changes' : 'Add exam', () => {
       if (!subject.value.trim()) return 'Add the subject name.';
       if (!L.parseDay(date.value)) return 'Choose the exam date.';
@@ -189,7 +198,7 @@
   /* ---- screens ---- */
   function welcome() {
     const name = input('', { maxlength: 60, autocomplete: 'given-name' });
-    const pick = level => { D().level = level; D().name = name.value.trim(); save(); location.hash = '#home'; render(); };
+    const pick = level => { D().level = level; D().name = name.value.trim(); D().backupAt = Date.now(); save(); keep(); location.hash = '#home'; render(); };
     return h('div', { class: 'welcome' }, h('div', { class: 'welcome-in' },
       h('img', { src: 'icon.svg', alt: '', width: 64, height: 64 }),
       h('p', { class: 'name' }, 'PERAmeter'), h('h1', { tabindex: -1 }, 'SHOB PERA EK APP E'),
@@ -201,12 +210,17 @@
       h('p', { class: 'note' }, 'No sign-up. What you add stays on this device.')));
   }
 
+  // Two weeks without a backup, and enough saved to be worth keeping.
+  const backupDue = () => { const d = D(); return Date.now() - d.backupAt > 14 * 864e5 && ['classes', 'exams', 'tasks', 'notes', 'spend', 'decks'].reduce((a, k) => a + d[k].length, 0) >= 5; };
+
   function home() {
     const now = new Date(), today = L.classesOn(D().classes, now.getDay()), exams = nextExams();
     const open = D().tasks.filter(t => !t.done).sort(taskSort);
     const date = L.DAY_NAMES[now.getDay()] + ', ' + now.getDate() + ' ' + L.MONTHS[now.getMonth()];
     return [h('div', { class: 'hero' }, h('div', { class: 'wrap' },
       h('p', null, (D().name ? D().name + ', it’s ' : '') + date), h('h1', { tabindex: -1 }, L.headline(D().classes, now)), ruler(today, now))),
+    backupDue() && h('div', { class: 'wrap' }, h('div', { class: 'nudge' }, h('p', null, 'Everything you’ve added is only on this device. Keep a backup in case you lose it.'),
+      h('div', { class: 'actions' }, h('a', { class: 'button main', href: '#me' }, 'Back up now'), btn('Later', () => { D().backupAt = Date.now() - 11 * 864e5; save(); render(); }, 'quiet')))),
     h('div', { class: 'wrap quick' }, h('div', { class: 'head' }, h('h2', null, 'Quick tools'), h('a', { class: 'more', href: '#tools' }, 'See all ' + Catalog.TOOLS.length)), h('div', { class: 'tiles strip' }, quickTools().map(t => tile(t)))),
     h('div', { class: 'wrap cols' },
       section('Classes today', D().classes.length ? btn('Add class', () => editClass(), 'quiet small') : null,
@@ -226,6 +240,10 @@
     const list = L.classesOn(D().classes, shownDay), all = [...D().exams].sort((a, b) => a.date.localeCompare(b.date));
     const coming = nextExams(), past = all.filter(e => !coming.includes(e)).reverse();
     const open = D().tasks.filter(t => !t.done).sort(taskSort), done = D().tasks.filter(t => t.done);
+    const file = btn('Make calendar file', () => work(file, async () => {
+      if (!D().classes.length && !coming.length) throw new Error('Add a class or an exam first.');
+      saveCard(file, new Blob([Calc.ics(D().classes, coming, new Date())], { type: 'text/calendar' }), 'PERAmeter calendar.ics', 'Calendar file');
+    }), 'quiet');
     return h('div', { class: 'wrap page' }, h('h1', { tabindex: -1 }, 'Study'),
       section('Class routine', btn('Add class', () => editClass(null, shownDay), 'quiet small'),
         h('div', { class: 'days', role: 'group', 'aria-label': 'Day' }, L.DAYS.map(d => btn(d[1], () => { shownDay = d[0]; render(); document.querySelector('.days [aria-pressed=true]').focus(); }, null,
@@ -237,7 +255,9 @@
           past.length > 0 && h('details', null, h('summary', null, 'Past exams (' + past.length + ')'), h('ul', null, past.map(examRow)))),
         section('To do', btn('Add task', () => editTask(), 'quiet small'),
           open.length ? h('ul', null, open.map(taskRow)) : h('p', { class: 'muted' }, 'Nothing waiting.'),
-          done.length > 0 && h('details', null, h('summary', null, 'Finished (' + done.length + ')'), h('ul', null, done.map(taskRow))))));
+          done.length > 0 && h('details', null, h('summary', null, 'Finished (' + done.length + ')'), h('ul', null, done.map(taskRow))))),
+      section('Get reminders', null, h('p', null, 'PERAmeter can’t ring your phone yet, but your calendar can. Tap a class or exam and choose Add to Google Calendar, or make one file with everything and open it in a calendar app that takes .ics files.'),
+        h('div', { class: 'spaced' }, file)));
   }
 
   /* ---- tools ---- */
@@ -293,7 +313,7 @@
     const out = h('div', { class: 'result', role: 'status' });
     const show = () => {
       const r = L.schoolGpa(g.school);
-      out.replaceChildren(h('span', null, 'GPA'), h('strong', null, r ? r.gpa.toFixed(2) : '–'),
+      out.replaceChildren(h('span', null, 'GPA'), h('strong', { class: r ? null : 'dash' }, r ? r.gpa.toFixed(2) : '–'),
         h('p', null, !r ? 'Choose your grades to see it.' : r.failed ? 'An F in a main subject makes the whole result F.' : 'From ' + r.counted + (r.counted === 1 ? ' main subject' : ' main subjects')));
     };
     const opts = [['', 'Grade']].concat(L.SCHOOL_SCALE.map(s => [s[0], s[0] + '  (' + s[2] + ')']));
@@ -325,7 +345,7 @@
       warn.textContent = g.uni.some(u => off(u.credit, 30)) ? 'Credits for a course have to be from 0 to 30. That course isn’t counted.'
         : g.own && g.uni.some(u => off(u.point, 4)) ? 'Grade points have to be from 0 to 4. That course isn’t counted.'
           : off(g.before.cgpa, 4) || off(g.target, 4) ? 'A CGPA has to be from 0 to 4.' : '';
-      out.replaceChildren(h('span', null, 'This semester'), h('strong', null, r ? r.gpa.toFixed(2) : '–'),
+      out.replaceChildren(h('span', null, 'This semester'), h('strong', { class: r ? null : 'dash' }, r ? r.gpa.toFixed(2) : '–'),
         h('p', null, r ? r.credits + ' credits from ' + r.counted + (r.counted === 1 ? ' course' : ' courses') : 'Choose your grades to see it.'),
         r && r.cgpa !== null ? h('div', { class: 'cg' }, h('span', null, 'New CGPA'), h('strong', null, r.cgpa.toFixed(2)), h('p', null, r.totalCredits + ' credits in total')) : '');
       const t = L.num(g.target), left = L.num(g.left);
@@ -440,7 +460,7 @@
       h('p', null, h('b', null, name), h('small', null, about + ', ' + L.size(blob.size))), h('div', { class: 'actions' }, save, share), tip);
     const err = after.nextElementSibling;
     (err && err.matches('.error') ? err : after).after(card);
-    card.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    card.scrollIntoView({ block: 'nearest' });
     card.querySelector('h2').focus({ preventScroll: true });
   }
 
@@ -495,6 +515,11 @@
   }
 
   /* ---- me ---- */
+  let install = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if (current() === 'me' && D().level && !dialog.open) render(); });
+  // Asks the browser not to clear our data when the device runs low on space.
+  const keep = () => { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { /* not supported */ } };
+
   function me() {
     const file = h('input', {
       type: 'file', id: 'restore', accept: '.json,application/json', onchange: async () => {
@@ -502,7 +527,7 @@
         if (!f) return;
         const old = Store.backup();
         try {
-          if (f.size > 5e6) throw new Error('That file isn’t a backup from this app.');
+          if (f.size > 3e7) throw new Error('That file isn’t a backup from this app.');
           const ok = Store.restore(await f.text());
           render();
           if (ok) toast('Backup restored', () => { Store.restore(old); render(); });
@@ -515,10 +540,12 @@
         'This changes the GPA calculator and cover page.'),
       h('h2', null, 'Your data'),
       h('p', null, 'Everything you add is saved in this browser, on this device only. If you clear your browser data it’s gone, so keep a backup.'),
-      h('div', { class: 'actions' }, btn('Download backup', e => work(e.currentTarget, async () => { await Files.download(new Blob([Store.backup()], { type: 'application/json' }), 'PERAmeter backup ' + L.isoDay(new Date()) + '.json'); return 'Backup downloaded'; }), 'main'),
+      h('div', { class: 'actions' }, btn('Download backup', e => work(e.currentTarget, async () => { await Files.download(new Blob([Store.backup()], { type: 'application/json' }), 'PERAmeter backup ' + L.isoDay(new Date()) + '.json'); D().backupAt = Date.now(); save(); return 'Backup made. Check your Downloads.'; }), 'main'),
         h('label', { class: 'button quiet', for: 'restore' }, file, 'Restore backup')),
-      h('h2', null, 'Start over'), h('p', null, 'Deletes your routine, exams, tasks, grades and cover page details from this browser.'),
+      h('h2', null, 'Start over'), h('p', null, 'Deletes everything you’ve added from this browser: routine, exams, tasks, notes, flashcards, spending, grades, CV and cover page details.'),
       btn('Delete everything', () => form('Delete everything?', [h('p', null, 'This can’t be undone. Download a backup first if you might want any of it.')], 'Delete everything', () => { Store.wipe(); logo = null; location.hash = '#home'; render(); }), 'quiet danger'),
+      install && h('div', null, h('h2', null, 'Install'), h('p', null, 'Put PERAmeter on your home screen so it opens like an app.'), h('div', { class: 'spaced' }, btn('Install app', async () => { const p = install; install = null; p.prompt(); await p.userChoice; render(); }, 'main'))),
+      h('p', { class: 'privacy' }, h('a', { href: 'privacy.html' }, 'Privacy policy')),
       h('p', { class: 'motto' }, h('strong', null, 'PERAmeter'), 'SHOB PERA EK APP E')));
   }
 
@@ -533,7 +560,7 @@
     const started = !!D().level, r = current();
     if (started && Catalog.get(r) && D().recent[0] !== r) { D().recent = [r].concat(D().recent.filter(x => x !== r)).slice(0, 6); save(); }
     top.hidden = !started;
-    main.replaceChildren(...[started ? SCREENS[r]() : welcome()].flat());
+    main.replaceChildren(...[started ? SCREENS[r]() : welcome()].flat().filter(Boolean));
     for (const a of document.querySelectorAll('[data-tab]')) {
       if (a.dataset.tab === (TAB[r] || 'tools')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
@@ -559,5 +586,11 @@
   Store.load();
   render();
   if (Store.problem) toast(Store.problem);
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if (D().level) keep();
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    // Only an update replaces a worker that is already in charge, so a first visit stays quiet.
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('PERAmeter was updated.', () => location.reload(), 'Reload'); });
+    navigator.serviceWorker.register('sw.js').catch(() => { });
+  }
 })();

@@ -1,4 +1,4 @@
-/* Rules for the everyday tools. No page access, so tests.html can check them. */
+/* Rules for the everyday tools. No page access, so tests/unit.html can check them. */
 (function () {
   'use strict';
   const L = Logic, C = {};
@@ -115,6 +115,41 @@
       }
     }
     return out;
+  };
+
+  /* ---- calendar ---- */
+  // Items are saved classes ({subject, day, start, end, room}) or exams ({subject, date, time, place}).
+  const two = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate());
+  function when(x, now) {
+    const isClass = x.day !== undefined;
+    const d = isClass ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + (x.day - now.getDay() + 7) % 7) : L.parseDay(x.date);
+    const start = isClass ? x.start : x.time;
+    // An exam with no time takes the whole day. One with a time gets an hour, as only its start is known.
+    if (!start) return { day: true, a: ymd(d), b: ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)), isClass };
+    const t = m => ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + Math.floor(m / 1440))) + 'T' + two(Math.floor(m / 60) % 24) + two(m % 60) + '00';
+    return { a: t(L.mins(start)), b: t(isClass ? L.mins(x.end) : L.mins(start) + 60), isClass };
+  }
+  const label = (x, w) => w.isClass ? x.subject : x.subject + (/exam|test|quiz|midterm|final|viva/i.test(x.subject) ? '' : ' exam');
+  C.calendarUrl = function (x, now) {
+    const w = when(x, now), q = { action: 'TEMPLATE', text: label(x, w), dates: w.a + '/' + w.b, location: x.room || x.place || '' };
+    if (w.isClass) q.recur = 'RRULE:FREQ=WEEKLY';
+    return 'https://calendar.google.com/calendar/render?' + Object.keys(q).filter(k => q[k]).map(k => k + '=' + encodeURIComponent(q[k])).join('&');
+  };
+  // Lines are at most 75 bytes, as the format asks, without cutting a character in half.
+  function fold(line) {
+    let out = '', n = 0;
+    for (const ch of line) { const b = new TextEncoder().encode(ch).length; if (n + b > 74) { out += '\r\n '; n = 1; } out += ch; n += b; }
+    return out;
+  }
+  C.ics = function (classes, exams, now) {
+    const esc = s => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+    const stamp = now.toISOString().replace(/[-:]|\.\d+/g, '');
+    const event = (x, i) => {
+      const w = when(x, now), v = w.day ? ';VALUE=DATE:' : ':', place = x.room || x.place;
+      return ['BEGIN:VEVENT', 'UID:' + stamp + '-' + i + '@perameter', 'DTSTAMP:' + stamp, 'DTSTART' + v + w.a, 'DTEND' + v + w.b, 'SUMMARY:' + esc(label(x, w)), place && 'LOCATION:' + esc(place), w.isClass && 'RRULE:FREQ=WEEKLY',
+        'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(label(x, w)), 'TRIGGER:' + (w.isClass ? '-PT15M' : w.day ? '-PT12H' : '-P1D'), 'END:VALARM', 'END:VEVENT'].filter(Boolean);
+    };
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PERAmeter//EN', 'CALSCALE:GREGORIAN'].concat(...classes.concat(exams).map(event), 'END:VCALENDAR').map(fold).join('\r\n') + '\r\n';
   };
 
   window.Calc = C;
