@@ -1,0 +1,121 @@
+/* Rules for the everyday tools. No page access, so tests.html can check them. */
+(function () {
+  'use strict';
+  const L = Logic, C = {};
+
+  // p is a whole percentage. Whole-number arithmetic throughout.
+  C.attendance = function (held, came, p) {
+    const now = held ? came / held * 100 : 0;
+    if (came * 100 >= p * held) return { now, ok: true, miss: p ? Math.floor((came * 100 - p * held) / p) : Infinity };
+    return { now, ok: false, attend: p >= 100 ? Infinity : Math.ceil((p * held - came * 100) / (100 - p)) };
+  };
+
+  // Years, months and days between two calendar days. Months end on their last day (31 Jan + 1 month = 28 Feb).
+  C.age = function (from, to) {
+    const a = L.parseDay(from), b = L.parseDay(to);
+    if (!a || !b || b < a) return null;
+    const add = m => { const y = a.getFullYear() + Math.floor((a.getMonth() + m) / 12), k = (a.getMonth() + m) % 12; return new Date(y, k, Math.min(a.getDate(), new Date(y, k + 1, 0).getDate())); };
+    let m = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+    if (add(m) > b) m--;
+    const utc = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    let next = 12 * (Math.floor(m / 12) + 1); if (m % 12 === 0 && +add(m) === +b) next = m;
+    return { years: Math.floor(m / 12), months: m % 12, days: Math.round((utc(b) - utc(add(m))) / 864e5), total: Math.round((utc(b) - utc(a)) / 864e5), birthday: Math.round((utc(add(next)) - utc(b)) / 864e5) };
+  };
+
+  // Each unit's size in the group's base unit. Temperature is handled separately.
+  C.UNITS = {
+    Length: { 'Millimetre': .001, 'Centimetre': .01, 'Metre': 1, 'Kilometre': 1000, 'Inch': .0254, 'Foot': .3048, 'Yard': .9144, 'Mile': 1609.344 },
+    Weight: { 'Milligram': 1e-6, 'Gram': .001, 'Kilogram': 1, 'Tonne': 1000, 'Ounce': .028349523125, 'Pound': .45359237, 'Maund (40 kg)': 40 },
+    Temperature: { 'Celsius': 0, 'Fahrenheit': 0, 'Kelvin': 0 },
+    Area: { 'Square metre': 1, 'Square foot': .09290304, 'Decimal (shotangsho)': 40.468564224, 'Katha (720 sq ft)': 66.8901888, 'Bigha (20 katha)': 1337.803776, 'Acre': 4046.8564224, 'Hectare': 10000, 'Square kilometre': 1e6 },
+    Volume: { 'Millilitre': .001, 'Litre': 1, 'Cubic metre': 1000, 'Teaspoon (5 ml)': .005, 'Cup (250 ml)': .25 },
+    Speed: { 'Metre per second': 1, 'Kilometre per hour': 1 / 3.6, 'Mile per hour': .44704 },
+    'File size': { 'Byte': 1, 'KB': 1e3, 'MB': 1e6, 'GB': 1e9, 'TB': 1e12, 'KiB (1024)': 1024, 'MiB': 1048576, 'GiB': 1073741824 }
+  };
+  C.convert = function (group, v, from, to) {
+    if (group !== 'Temperature') return v * C.UNITS[group][from] / C.UNITS[group][to];
+    const k = from === 'Celsius' ? v + 273.15 : from === 'Kelvin' ? v : (v - 32) * 5 / 9 + 273.15;
+    return to === 'Celsius' ? k - 273.15 : to === 'Kelvin' ? k : (k - 273.15) * 9 / 5 + 32;
+  };
+  C.nice = n => { const r = Number(n.toPrecision(8)); return Math.abs(r) >= 1e15 || (r !== 0 && Math.abs(r) < 1e-6) ? String(r) : r.toLocaleString('en', { maximumFractionDigits: 10 }); };
+
+  /* Money is kept in poisha (whole numbers) so nothing goes missing in rounding. */
+  C.poisha = function (s) {
+    const m = /^\s*(\d{1,9})(?:\.(\d{1,2}))?\s*$/.exec(String(s).replace(/,/g, ''));
+    return m ? +m[1] * 100 + +((m[2] || '') + '00').slice(0, 2) : null;
+  };
+  C.taka = p => '৳' + (Math.abs(p) / 100).toLocaleString('en-IN', { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 });
+
+  // people: [{name, paid}] in poisha. Extra poisha go to the first people, one each.
+  C.settle = function (people) {
+    const total = people.reduce((a, p) => a + p.paid, 0), n = people.length, base = Math.floor(total / n);
+    const bal = people.map((p, i) => ({ name: p.name, v: p.paid - base - (i < total - base * n ? 1 : 0) }));
+    const pay = [];
+    for (;;) {
+      bal.sort((a, b) => a.v - b.v);
+      const a = bal[0], b = bal[n - 1];
+      if (a.v >= 0) break;
+      const v = Math.min(-a.v, b.v);
+      a.v += v; b.v -= v; pay.push({ from: a.name, to: b.name, amount: v });
+    }
+    return { total, share: base, pay };
+  };
+
+  C.count = function (t) {
+    const w = t.trim() ? t.trim().split(/\s+/).filter(x => /[\p{L}\p{N}]/u.test(x)).length : 0;
+    return {
+      words: w, chars: [...t].length, solid: [...t.replace(/\s/g, '')].length,
+      sentences: (t.match(/[^.!?।]*[\p{L}\p{N}][^.!?।]*([.!?।]+|$)/gu) || []).length,
+      paragraphs: t.split(/\n+/).filter(p => p.trim()).length
+    };
+  };
+
+  C.shuffle = function (list) {
+    const a = list.slice(), r = new Uint32Array(1);
+    for (let i = a.length - 1; i > 0; i--) {
+      const max = Math.floor(4294967296 / (i + 1)) * (i + 1);
+      do crypto.getRandomValues(r); while (r[0] >= max);
+      const j = r[0] % (i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  C.groups = (names, n) => { const g = Array.from({ length: n }, () => []); C.shuffle(names).forEach((x, i) => g[i % n].push(x)); return g; };
+
+  /* Citations come back as pieces: [text, italic]. Authors are typed "First Last", separated by ; */
+  C.cite = function (style, kind, f) {
+    const v = k => (f[k] || '').trim(), dot = s => s ? (/[.?!]$/.test(s) ? s : s + '.') : '';
+    const people = v('authors').split(/[;\n]/).map(s => s.trim()).filter(Boolean).map(s => {
+      const p = s.split(/\s+/), last = p.pop();
+      return { first: p.join(' '), last };
+    });
+    const org = f.org === true, d = L.parseDay(f.date), year = d ? String(d.getFullYear()) : v('year');
+    const out = [], put = (t, i) => { if (t) out.push([t, !!i]); };
+    if (style === 'apa') {
+      const names = people.map(p => p.last + (p.first ? ', ' + p.first.split(/[\s.]+/).filter(Boolean).map(x => x.split('-').map(y => y[0].toUpperCase() + '.').join('-')).join(' ') : ''));
+      const who = org ? v('authors') : names.length < 2 ? names.join('') : names.length > 20 ? names.slice(0, 19).join(', ') + ', … ' + names[names.length - 1] : names.slice(0, -1).join(', ') + ', & ' + names[names.length - 1];
+      const when = '(' + (kind === 'web' && d ? year + ', ' + L.MONTHS[d.getMonth()] + ' ' + d.getDate() : year || 'n.d.') + '). ';
+      // With no author, the title moves to the front.
+      const title = () => { if (kind === 'journal') put(dot(v('title')) + ' '); else { put(v('title').replace(/\.$/, ''), true); put(/[?!]$/.test(v('title')) ? ' ' : '. '); } };
+      if (who) { put(dot(who) + ' ' + when); title(); } else { title(); put(when); }
+      if (kind === 'book') put(dot(v('source')));
+      if (kind === 'web') { put(v('source') && v('source') !== who ? dot(v('source')) + ' ' : ''); put(v('url')); }
+      if (kind === 'journal') { put(v('source'), true); if (v('volume')) { put(', '); put(v('volume'), true); } put((v('issue') ? '(' + v('issue') + ')' : '') + (v('pages') ? ', ' + v('pages').replace(/\s*-\s*/g, '–') : '') + '.'); put(v('url') && ' ' + v('url')); }
+    } else {
+      const p = people, full = x => [x.first, x.last].filter(Boolean).join(' '), rev = x => x.last + (x.first ? ', ' + x.first : '');
+      const who = org ? v('authors') : !p.length ? '' : p.length === 1 ? rev(p[0]) : p.length === 2 ? rev(p[0]) + ', and ' + full(p[1]) : rev(p[0]) + ', et al.';
+      put(who && dot(who) + ' ');
+      const mon = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
+      if (kind === 'book') { put(v('title').replace(/\.$/, ''), true); put('. '); put([v('source'), year].filter(Boolean).join(', ') + '.'); }
+      else {
+        put('“' + dot(v('title')) + '” '); put(v('source'), true);
+        const rest = kind === 'web' ? [d ? d.getDate() + ' ' + mon[d.getMonth()] + ' ' + year : year, v('url').replace(/^https?:\/\//, '')]
+          : [v('volume') && 'vol. ' + v('volume'), v('issue') && 'no. ' + v('issue'), year, v('pages') && (/[-–]/.test(v('pages')) ? 'pp. ' : 'p. ') + v('pages').replace(/\s*-\s*/g, '–'), v('url')];
+        put((v('source') ? ', ' : '') + rest.filter(Boolean).join(', ') + '.');
+      }
+    }
+    return out;
+  };
+
+  window.Calc = C;
+})();
