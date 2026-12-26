@@ -2,7 +2,7 @@
    To change a joke, edit it here. */
 (function () {
   'use strict';
-  const GROUPS = [['study', 'Study'], ['write', 'Writing'], ['pdf', 'PDF'], ['photo', 'Photo and QR'], ['money', 'Money and daily life']];
+  const GROUPS = [['study', 'Study pera'], ['write', 'Writing pera'], ['pdf', 'PDF pera'], ['photo', 'Photo and QR pera'], ['money', 'Taka pera']];
   const T = [
     ['gpa', 'study', 'GPA and CGPA', 'Work out this result and what you need next.', 'Result ami bole dicchi. Basay bolar dayitto tomar.', 'Calculator thik e ache. Duibar check korsi. Sorry.', 'grade result ssc hsc semester', 'M4 20V10M10 20V4M16 20v-7M21 20H3'],
     ['attendance', 'study', 'Attendance', 'See how many classes you can miss, or have to attend.', 'Koyta class miss dewa jabe, legally.', 'Proxy er hishab ekhane nai. Oita tomar bondhu jane.', 'class bunk percent 75', 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4'],
@@ -60,6 +60,14 @@
     age: ['Boyosh 20 par, tobu ma bole “choto manush”.', 'Class 5 er scholarship mone hoy kalke dilam.', 'Certificate er boyosh, ashol boyosh. Ami proshno kori na.', 'Birthday koto din baki? Treat er budget ready rakho.', 'Koto din beche aso dekho. Koto din porso, seta thak.', 'Boro hoye ki hoba? Boro to hoye gela.'],
     units: ['1 bigha koto? District bujhe uttor bodlay.', 'Amma er recipe te unit “andaz moto”. Oita convert hoy na.', 'Tapmatra 38 degree. Feels like: bhaja dim.', '“5 minute lagbe” mane 45 minute. Oita o convert hoy na.', 'Cup, glass, bati. Rannaghor er nijossho unit.', '1 KB te 1000 na 1024? Ei tarke bondhutto o bhange.']
   };
+  /* What the pera meter says. On a full day it is always kind: the joke is never about the student failing. */
+  const MOODS = {
+    sleep: { id: 'mood-sleep', title: 'Meter ekhono ghumay', jokes: ['Class ar exam add koro. Tarpor amar ghum bhangbe.', 'Ami o 8 tar class e uthte pari na.'] },
+    chill: { id: 'mood-chill', title: 'Pera nai. Enjoy.', jokes: ['Phone ta rekhe ekta ghum dao. Boi pore o thakbe.', 'Aj cha ta garam garam khete parba.', 'Eto shanti? Kichu bhule jao nai to?', 'Bondhu ke call dao. She o hoyto free.', 'Aj er weather: halka batash, pera nai.', 'Ei din gula screenshot kore rakho.', 'Chuti chuti gondho.', 'Ektu haste ber hou. Meter ami dekhtesi.'] },
+    normal: { id: 'mood-normal', title: 'Normal pera.', jokes: ['Ajker ta aj shesh korle kal ghumate parba.', 'Pera ase, tobe cha o ase.', 'Ekta ekta kore dhoro. Shob eksathe na.', 'Bhat er age ekta kaj. Bhat er por arekta.', 'Majhamajhi. Biryani te lebu na thakar moto.', 'Hoye jabe. Shob shomoy hoy.', 'Meter 50. CGPA na, chinta koro na.', 'Aj ektu kaj, kal ektu kom pera.'] },
+    full: { id: 'mood-full', title: 'Full pera. Breathe.', jokes: ['Age ek glass pani. Tarpor ekta page.', 'Shob aj shesh korte hobe na. Ekta diye shuru.', 'Exam er ager raat e shobai scientist. Tumi o parba.', 'Ei pera o chole jabe. Ager gula o gese.', 'Tumi ekla na. Pura class ekhon ei meter e.', '25 minute dao. Baki ta pore dekha jabe.', 'Ghum o syllabus er part. Skip koro na.', 'Deep breath. Meter kape, tumi na.'] }
+  };
+
   /* Jokes come out like a shuffled pack: each one is seen before any repeats, and the same one never comes twice in a row.
      A place ('tile' or 'page') keeps its joke until newJokes(), so it doesn't change while someone is typing. */
   const packs = {}, showing = {}, latest = {};
@@ -76,7 +84,7 @@
   }
 
   window.Catalog = {
-    GROUPS, joke,
+    GROUPS, MOODS, joke,
     newJokes: () => { for (const k of Object.keys(showing)) delete showing[k]; },
     TOOLS: T.map(t => ({ id: t[0], group: t[1], name: t[2], about: t[3], jokes: [t[4], t[5]].concat(MORE[t[0]] || []), words: t[6], icon: t[7] })),
     get: id => window.Catalog.TOOLS.find(t => t.id === id)

@@ -152,5 +152,29 @@
     return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PERAmeter//EN', 'CALSCALE:GREGORIAN'].concat(...classes.concat(exams).map(event), 'END:VCALENDAR').map(fold).join('\r\n') + '\r\n';
   };
 
+  /* ---- the pera meter ---- */
+  /* How much today holds, from 0 to 100. Classes still to come, exams soon and open to-dos push it up; finishing
+     things brings it down. level: 0 chill, 1 normal, 2 full. reasons say what moved it, biggest first. */
+  C.pera = function (d, now) {
+    const at = now.getHours() * 60 + now.getMinutes(), many = (n, w, ws) => n + ' ' + (n === 1 ? w : ws || w + 's');
+    const why = [], add = (points, text) => { if (points > 0) why.push({ points, text }); };
+    const left = L.classesOn(d.classes, now.getDay()).filter(c => L.mins(c.end) > at).length;
+    add(Math.min(35, left * 10), many(left, 'class', 'classes') + ' left today');
+    // An exam from earlier today stops counting three hours after it starts.
+    const exams = d.exams.map(e => ({ e, n: L.daysUntil(e.date, now) })).filter(x => x.n >= 0 && x.n <= 14 && !(x.n === 0 && x.e.time && L.mins(x.e.time) + 180 < at)).sort((a, b) => a.n - b.n);
+    const worth = n => n <= 1 ? 60 : n <= 3 ? 40 : n <= 7 ? 22 : 10;
+    if (exams.length) add(worth(exams[0].n), label(exams[0].e, {}) + (exams[0].n > 1 ? ' in ' + exams[0].n + ' days' : ' ' + L.untilText(exams[0].n).toLowerCase()));
+    const more = exams.slice(1).filter(x => x.n <= 7).length;
+    add(Math.min(16, more * 8), many(more, 'more exam') + ' within a week');
+    const due = d.tasks.filter(t => !t.done && t.due).map(t => L.daysUntil(t.due, now)), late = due.filter(n => n < 0).length, soon = due.filter(n => n >= 0 && n <= 1).length;
+    add(Math.min(28, late * 14), many(late, 'to-do') + ' overdue');
+    add(Math.min(24, soon * 12), many(soon, 'to-do') + ' due by tomorrow');
+    const score = Math.min(100, why.reduce((a, x) => a + x.points, 0));
+    return {
+      score, level: score < 34 ? 0 : score < 67 ? 1 : 2, empty: !d.classes.length && !d.exams.length && !d.tasks.length,
+      exam: exams.length > 0 && exams[0].n <= 3, late: late > 0, reasons: why.sort((a, b) => b.points - a.points).map(x => x.text)
+    };
+  };
+
   window.Calc = C;
 })();

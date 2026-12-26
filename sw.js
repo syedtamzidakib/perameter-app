@@ -1,6 +1,6 @@
 /* Makes the app work offline once it is hosted. Change VERSION with every release. */
-const VERSION = 'perameter-7';
-const FILES = ['./', 'css/app.css', 'js/logic.js', 'js/calc.js', 'js/catalog.js', 'js/tools-files.js', 'js/tools-study.js', 'js/tools-life.js', 'vendor/qrcode.js', 'js/store.js', 'js/files.js', 'js/app.js',
+const VERSION = 'perameter-8';
+const FILES = ['./', 'css/app.css', 'js/logic.js', 'js/calc.js', 'js/catalog.js', 'js/tools-files.js', 'js/tools-study.js', 'js/tools-life.js', 'vendor/qrcode.js', 'js/art.js', 'js/store.js', 'js/files.js', 'js/app.js',
   'vendor/pdf-lib.min.js', 'fonts/gabarito.woff2', 'fonts/atkinson.woff2', 'icon.svg', 'icon-192.png', 'icon-512.png', 'privacy.html', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION)
   .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

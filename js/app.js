@@ -199,9 +199,8 @@
   function welcome() {
     const name = input('', { maxlength: 60, autocomplete: 'given-name' });
     const pick = level => { D().level = level; D().name = name.value.trim(); D().backupAt = Date.now(); save(); keep(); location.hash = '#home'; render(); };
-    return h('div', { class: 'welcome' }, h('div', { class: 'welcome-in' },
-      h('img', { src: 'icon.svg', alt: '', width: 64, height: 64 }),
-      h('p', { class: 'name' }, 'PERAmeter'), h('h1', { tabindex: -1 }, 'SHOB PERA EK APP E'),
+    return h('div', { class: 'welcome' }, h('div', { class: 'painting' }, Art.river('SHOB PERA EK APP E')), h('div', { class: 'welcome-in' },
+      h('h1', { tabindex: -1 }, 'PERAmeter'),
       h('p', null, 'Your classes, exams, assignments and file tools in one place.'),
       field('Your first name (optional)', name),
       h('fieldset', null, h('legend', null, 'Where do you study?'), h('div', { class: 'levels' },
@@ -210,15 +209,32 @@
       h('p', { class: 'note' }, 'No sign-up. What you add stays on this device.')));
   }
 
+  // The coloured top of Study and Me.
+  const title = (name, about) => h('div', { class: 'band mood' }, h('div', { class: 'wrap' }, h('div', null, h('h1', { tabindex: -1 }, name), h('p', null, about))));
+
   // Two weeks without a backup, and enough saved to be worth keeping.
   const backupDue = () => { const d = D(); return Date.now() - d.backupAt > 14 * 864e5 && ['classes', 'exams', 'tasks', 'notes', 'spend', 'decks'].reduce((a, k) => a + d[k].length, 0) >= 5; };
 
+  // The app takes the colour of the day: green, yellow or orange.
+  function mood() {
+    const m = Calc.pera(D(), new Date()), name = m.empty ? 'sleep' : ['chill', 'normal', 'full'][m.level];
+    document.documentElement.dataset.mood = name;
+    document.querySelector('meta[name=theme-color]').content = { chill: '#7ed6a5', full: '#ff7f5f' }[name] || '#ffd43a';
+    return Object.assign(m, Catalog.MOODS[name]);
+  }
+
   function home() {
-    const now = new Date(), today = L.classesOn(D().classes, now.getDay()), exams = nextExams();
+    const now = new Date(), today = L.classesOn(D().classes, now.getDay()), exams = nextExams(), m = mood();
     const open = D().tasks.filter(t => !t.done).sort(taskSort);
     const date = L.DAY_NAMES[now.getDay()] + ', ' + now.getDate() + ' ' + L.MONTHS[now.getMonth()];
-    return [h('div', { class: 'hero' }, h('div', { class: 'wrap' },
-      h('p', null, (D().name ? D().name + ', it’s ' : '') + date), h('h1', { tabindex: -1 }, L.headline(D().classes, now)), ruler(today, now))),
+    const say = h('span', { lang: 'bn-Latn' }, Catalog.joke(m, 'home'));
+    const talk = btn([Art.face(m), h('span', { class: 'bubble' }, say)], () => { Catalog.newJokes(); say.textContent = Catalog.joke(m, 'home'); talk.classList.remove('nod'); void talk.offsetWidth; talk.classList.add('nod'); }, 'talk', { 'aria-label': 'Pera meter. Tap for another joke.' });
+    return [h('div', { class: 'hero' }, h('div', { class: 'wrap meter-top' }, talk,
+      h('div', { class: 'reading' }, h('p', null, (D().name ? D().name + ', it’s ' : '') + date), h('h1', { tabindex: -1 }, h('span', { lang: 'bn-Latn' }, m.title)),
+        h('p', { class: 'next' }, m.empty ? 'Add your classes, exams or to-dos and the meter starts measuring your day.' : L.headline(D().classes, now)),
+        m.reasons.length > 0 && h('ul', { class: 'reasons', 'aria-label': 'What’s on the meter' }, m.reasons.slice(0, 3).map(r => h('li', null, r))),
+        m.level === 2 && h('a', { class: 'button main', href: m.exam || !m.late ? '#focus' : '#study' }, m.exam || !m.late ? 'Start with 25 minutes' : 'Pick one to-do'))),
+      today.length > 0 && h('div', { class: 'wrap' }, ruler(today, now))),
     backupDue() && h('div', { class: 'wrap' }, h('div', { class: 'nudge' }, h('p', null, 'Everything you’ve added is only on this device. Keep a backup in case you lose it.'),
       h('div', { class: 'actions' }, h('a', { class: 'button main', href: '#me' }, 'Back up now'), btn('Later', () => { D().backupAt = Date.now() - 11 * 864e5; save(); render(); }, 'quiet')))),
     h('div', { class: 'wrap quick' }, h('div', { class: 'head' }, h('h2', null, 'Quick tools'), h('a', { class: 'more', href: '#tools' }, 'See all ' + Catalog.TOOLS.length)), h('div', { class: 'tiles strip' }, quickTools().map(t => tile(t)))),
@@ -244,7 +260,7 @@
       if (!D().classes.length && !coming.length) throw new Error('Add a class or an exam first.');
       saveCard(file, new Blob([Calc.ics(D().classes, coming, new Date())], { type: 'text/calendar' }), 'PERAmeter calendar.ics', 'Calendar file');
     }), 'quiet');
-    return h('div', { class: 'wrap page' }, h('h1', { tabindex: -1 }, 'Study'),
+    return [title('Study', 'Your routine, exams and to-dos'), h('div', { class: 'wrap page' },
       section('Class routine', btn('Add class', () => editClass(null, shownDay), 'quiet small'),
         h('div', { class: 'days', role: 'group', 'aria-label': 'Day' }, L.DAYS.map(d => btn(d[1], () => { shownDay = d[0]; render(); document.querySelector('.days [aria-pressed=true]').focus(); }, null,
           { 'aria-pressed': String(d[0] === shownDay), 'aria-label': L.DAY_NAMES[d[0]] }))),
@@ -257,7 +273,7 @@
           open.length ? h('ul', null, open.map(taskRow)) : h('p', { class: 'muted' }, 'Nothing waiting.'),
           done.length > 0 && h('details', null, h('summary', null, 'Finished (' + done.length + ')'), h('ul', null, done.map(taskRow))))),
       section('Get reminders', null, h('p', null, 'PERAmeter can’t ring your phone yet, but your calendar can. Tap a class or exam and choose Add to Google Calendar, or make one file with everything and open it in a calendar app that takes .ics files.'),
-        h('div', { class: 'spaced' }, file)));
+        h('div', { class: 'spaced' }, file)))];
   }
 
   /* ---- tools ---- */
@@ -274,7 +290,7 @@
     const none = h('p', { class: 'muted', hidden: true }, 'No tool matches that. Try a shorter word.');
     const groups = Catalog.GROUPS.map(g => {
       const list = Catalog.TOOLS.filter(t => t.group === g[0]).map(t => ({ t, el: tile(t, true) }));
-      return { list, el: h('section', null, h('h2', null, g[1]), h('div', { class: 'tiles' }, list.map(x => x.el))) };
+      return { list, el: h('section', { class: 'stripe g-' + g[0] }, h('div', { class: 'wrap' }, h('h2', null, g[1]), h('div', { class: 'tiles' }, list.map(x => x.el)))) };
     });
     const find = input('', {
       id: 'find', type: 'search', placeholder: 'Find a tool', 'aria-label': 'Find a tool', oninput: () => {
@@ -287,7 +303,7 @@
         none.hidden = any;
       }
     });
-    return h('div', { class: 'wrap page' }, h('div', { class: 'toolhead' }, h('h1', { tabindex: -1 }, 'Tools'), find), none, h('div', { class: 'toolset' }, groups.map(g => g.el)));
+    return [h('div', { class: 'wrap page' }, h('div', { class: 'toolhead' }, h('h1', { tabindex: -1 }, 'Which pera today?'), find), none), h('div', { class: 'toolset' }, groups.map(g => g.el))];
   }
 
   // The most recent tools first, then ones that suit where the student studies.
@@ -534,7 +550,7 @@
         } catch (e) { toast(e.message); }
       }
     });
-    return h('div', { class: 'wrap page' }, h('h1', { tabindex: -1 }, 'Me'), h('div', { class: 'narrow' },
+    return [title('Me', 'Your details, backup and settings'), h('div', { class: 'wrap page' }, h('div', { class: 'narrow' },
       field('Your first name', input(D().name, { id: 'name', maxlength: 60, autocomplete: 'given-name', oninput: e => { D().name = e.target.value; save(); } })),
       field('Where you study', select(D().level, [['school', 'School'], ['college', 'College'], ['university', 'University']], { id: 'level', onchange: e => { D().level = e.target.value; save(); toast('Saved'); } }),
         'This changes the GPA calculator and cover page.'),
@@ -546,7 +562,7 @@
       btn('Delete everything', () => form('Delete everything?', [h('p', null, 'This can’t be undone. Download a backup first if you might want any of it.')], 'Delete everything', () => { Store.wipe(); logo = null; location.hash = '#home'; render(); }), 'quiet danger'),
       install && h('div', null, h('h2', null, 'Install'), h('p', null, 'Put PERAmeter on your home screen so it opens like an app.'), h('div', { class: 'spaced' }, btn('Install app', async () => { const p = install; install = null; p.prompt(); await p.userChoice; render(); }, 'main'))),
       h('p', { class: 'privacy' }, h('a', { href: 'privacy.html' }, 'Privacy policy')),
-      h('p', { class: 'motto' }, h('strong', null, 'PERAmeter'), 'SHOB PERA EK APP E')));
+      h('p', { class: 'motto' }, h('strong', null, 'PERAmeter'), 'SHOB PERA EK APP E')))];
   }
 
   /* ---- moving between screens ---- */
@@ -559,6 +575,7 @@
   function render() {
     const started = !!D().level, r = current();
     if (started && Catalog.get(r) && D().recent[0] !== r) { D().recent = [r].concat(D().recent.filter(x => x !== r)).slice(0, 6); save(); }
+    if (started) mood(); else delete document.documentElement.dataset.mood;
     top.hidden = !started;
     main.replaceChildren(...[started ? SCREENS[r]() : welcome()].flat().filter(Boolean));
     for (const a of document.querySelectorAll('[data-tab]')) {
