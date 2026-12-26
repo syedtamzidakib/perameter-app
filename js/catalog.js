@@ -1,4 +1,4 @@
-/* Every tool: id, group, name, what it does, joke on the tile, joke inside, search words, icon.
+/* Every tool: id, group, name, what it does, two jokes, search words, icon.
    To change a joke, edit it here. */
 (function () {
   'use strict';
@@ -31,9 +31,54 @@
     ['age', 'money', 'Age', 'Your exact age on any date, for form fill-up.', 'Form e lagbe. Biye barite na bolleo cholbe.', 'Boyosh barse. CGPA o jodi barto.', 'birthday date of birth years', 'M5 20h14v-7H5zM5 16h14M9 13V9M15 13V9M9 6V5M15 6V5'],
     ['units', 'money', 'Unit converter', 'Length, weight, area, temperature and more.', 'Feet, meter, katha. Shobar nijer hishab.', 'Physics e unit likhte bhulla number kata. Amar dosh na.', 'convert kg cm inch bigha katha celsius', 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4']
   ];
+  /* More jokes for each tool. They're mixed with the two above and shown at random. Add as many as you like. */
+  const MORE = {
+    gpa: ['Pasher bashar chele koto paise, oita ei app jane na.', 'CGPA bare aste, kome jet er speed e.', 'Aunty jiggesh korar age nijei jene nao.', '“Next semester theke serious.” Season 6, episode 1.', 'Calculator er matha thanda. Tomar tao thanda rakho.', 'Ekta A+ er jonno koto cha sacrifice hoise, seta o likha uchit.'],
+    attendance: ['Shokal 8 tar class. Ghum bole, “ar 5 minute”.', '“Sir, jam chilo.” Bari campus er pashe.', 'Bristi porle attendance er o chuti lage.', 'Class e chila, naki shudhu bag ta chilo?', 'Last bench o attendance er moddhe pore. Chinta nai.', 'Roll call er shomoy ek dour. Olympic er proshtuti.'],
+    marks: ['“Sir, 1 ta number den.” Shobcheye purono prarthona.', 'Class test ke halka nisila. Ekhon she tomake halka nicche.', 'Ongko shohoj. Pora ta baki.', 'Target 80, proshtuti 8 minute er.', 'Number kom lagle bhalo. Beshi lagle cha banao, boshe poro.', 'Exam er ager raat e shobai scientist.'],
+    flashcards: ['Card ulta na dekhe answer dao. Ami kintu dekhtesi.', '“Eta to jantam.” Ha, answer dekhar por shobai jane.', 'Gaan er lyrics mone thake, formula keno thake na?', 'Matha hang korle restart button nai. Pani khao.', 'Ekta card baar baar ashtese? She tomake miss kore.', 'Card banaite 2 ghonta, porte 2 minute. Balance.'],
+    focus: ['Phone ta ulta kore rakho. Na, abar dekho na.', '“Ekta reel dekhe porte boshi.” Shondha hoye gelo.', 'Porte boshlei ghor gochhate mon chay. Rohoshsho.', 'Fridge e notun kichu nai. 10 minute age o chilo na.', 'Timer cholche. Tumi o cholo.', 'Table e boshcho, ordhek kaj shesh. Baki ordhek ta pora.'],
+    groups: ['Group e 5 jon. Google Doc e online 1 jon.', '“Ami slide er design ta dekhbo.” Tarpor ar dekha jay nai.', 'Best friend alada group e? Bondhutto er porikkha.', 'Jar nam uthse, she ekhon washroom e jabe.', 'Group chat er naam thik korte 3 din, kaj korte 3 ghonta.', 'Lottery te kokhono jito nai? Presentation e jitba.'],
+
+    cover: ['Bhitorer page gula ekhono loading.', 'Assignment ta bondhur, cover page ta tomar.', 'Teacher er naam er banan duibar dekho. Bishash koro.', 'Submission kal. Cover page aj. Baki ta raat e.', 'Cover shundor hoile confidence bare 50%.', 'Course code bhul dile assignment onno department e chole jabe.'],
+    cv: ['“Hard working” likhso. Ma ke jiggesh kore dekhi?', 'Experience chai 5 bochor er. Boyosh 22.', '“Team player” mane PUBG squad na.', 'Email ta coolboy_rocky thakle age bodlao.', 'Mama chacha lagbe na, age CV ta thik koro.', 'Skill e “fast learner”, driving shikhtese 3 bochor dhore.'],
+    cite: ['“Source: trust me bhai” APA style e nai.', 'Reference list lomba hoile teacher khushi. Tumi klanto.', 'Copy korle chor, cite korle researcher.', 'Comma ta koi boshbe, eta niye PhD kora jay.', 'Boi ta poro nai, cite korso. Boi mone koshto paise.', 'Facebook post o ekta source. Bhalo source na.'],
+    notes: ['Bazar er list o likhte paro. Ami judge kori na.', '“Mone thakbe” boltese jei manush, tar kichu mone thake na.', 'Raat 2 tar idea, shokal e porle hashi pay.', 'Sir er lecture er speed, amar typing er speed. Match draw.', 'Khata harabe, kolom harabe. Note thakbe.', 'Heading shundor. Nicher ta “pore likhbo”.'],
+    words: ['Aro 12 word lagbe. “In conclusion” 2 ta word.', 'Minimum 500 word. Tomar ase 499. Jibon.', 'Font size barale word bare na. Try korse shobai.', '“Due to the fact that” mane “because”. Tobe 5 word.', 'Bhumika 400 word, mul kotha 40.', 'Teacher o ei counter e i mapen. Shabdhan.'],
+
+    merge: ['final.pdf, final2.pdf, final_final.pdf. Shob ek kore dilam.', 'Ek PDF e shanti. 14 ta PDF e pera.', 'Kar page koi, seta niye group e jhogra kom hobe.', 'Biryani te aloo ar PDF e page. Milleo moja.', 'Submit er 5 minute age join kortese? Swagotom.', 'Age upor niche dekhe nao. Conclusion diye shuru korle bipod.'],
+    extract: ['Suggestion er page rakho. Baki ta kopal.', 'Page kom, tension kom. Science proved na, tobu.', 'Bhul page scan korso? Keu jane na. Ami o bhule gelam.', '“Advertisement” er page e keno roll number likhso?', 'Boi er ojon komlo, bag er na.', 'Oi ekta khali page. Shob PDF e thake. Keno, keu jane na.'],
+    rotate: ['Ghar er bytha komanor free chikitsha.', 'Phone ulta kore PDF pora ekta exercise chilo.', 'Scanner er dosh. Tomar na. Bolsi to.', 'PDF ta gorom er dupur er moto shuye chilo. Uthailam.', 'Right e ghurao. Na, onno right.', 'Prithibi ghure, PDF o ghure. Shobai busy.'],
+    numbers: ['Print er por page ure gele number i bhorsha.', '1, 2, 3. Eto shohoj math ar pabe na.', 'Page 13 niye bhoy nai. Viva niye thakle thakte pare.', 'Number dilam page e. Exam er number ta teacher er hate.', 'Page er o ekta porichoy lage.', '“Page 47 te lekha ase” bolle ekhon khuje pabe.'],
+    'images-pdf': ['Hater lekha doctor er moto? PDF e o doctor er moto thakbe.', 'Alo te chobi tolo. Ghorer light off kore na.', 'Board er chobi 200 ta. Pora hoise 0 ta.', 'Scanner er dokan ektu mon kharap korbe.', 'Angul ta chobir moddhe ashche. Hi, angul.', 'Khata te cha er daag? Eta “antique” look.'],
+
+    photo: ['Passport photo te shobai ektu obak. Keno, keu jane na.', 'Form bole 100 KB, photo bole 8 MB. Jhogra mitailam.', 'Signature ta chhoto hoise, tomar daam na.', 'Hasho. Na, form er photo te hasha nishedh.', '300 × 300 e pura personality dhore na. Jani.', 'Website bolbe “invalid size”. Ei bar bolbe na, asha kori.'],
+    qr: ['Mehman ashe, age Wi-Fi chay, pore pani.', 'Dekhte pixel er khichuri, kintu kaj kore.', 'Neighbour ke dekhaio na. Net slow hobe.', 'Scan koro. Rickroll o hote pare, bondhu bujhe scan koro.', 'Password “12345678” chilo? QR o lojja paise.', 'Presentation er shesh slide e dao. Shobai phone ber korbe.'],
+
+    spend: ['“Ektu khai” er mot khoroch dekhe boshe porba.', 'Rickshaw bhara 20 bolsilo. Namar por 40.', 'Offer chilo, tai lagbe na jinish ta o kinsi.', 'Taka gache dhore na. Dhorle gach ta o bhara ditam.', 'Cha 10 taka. Dine 7 bar. Math ta koro na.', 'Mash er shuru te raja, sheshe dim bhaji.'],
+    split: ['Treat er kotha bole bill er shomoy phone ashlo.', '“Ami to shudhu coke khaisi.” Hishab tar o ase.', 'bKash number ta dao. Na, ekhon i dao.', 'Chuti niye wallet bashay rekhe asha ekta talent.', 'Bill ashle shobai menu pore. Abar.', 'Hishab porishkar, bondhutto o porishkar.'],
+    age: ['Boyosh 20 par, tobu ma bole “choto manush”.', 'Class 5 er scholarship mone hoy kalke dilam.', 'Certificate er boyosh, ashol boyosh. Ami proshno kori na.', 'Birthday koto din baki? Treat er budget ready rakho.', 'Koto din beche aso dekho. Koto din porso, seta thak.', 'Boro hoye ki hoba? Boro to hoye gela.'],
+    units: ['1 bigha koto? District bujhe uttor bodlay.', 'Amma er recipe te unit “andaz moto”. Oita convert hoy na.', 'Tapmatra 38 degree. Feels like: bhaja dim.', '“5 minute lagbe” mane 45 minute. Oita o convert hoy na.', 'Cup, glass, bati. Rannaghor er nijossho unit.', '1 KB te 1000 na 1024? Ei tarke bondhutto o bhange.']
+  };
+  /* Jokes come out like a shuffled pack: each one is seen before any repeats, and the same one never comes twice in a row.
+     A place ('tile' or 'page') keeps its joke until newJokes(), so it doesn't change while someone is typing. */
+  const packs = {}, showing = {}, latest = {};
+  function joke(t, place) {
+    const key = t.id + ' ' + place;
+    if (!showing[key]) {
+      if (!packs[t.id] || !packs[t.id].length) {
+        packs[t.id] = Calc.shuffle(t.jokes);
+        if (packs[t.id][0] === latest[t.id]) packs[t.id].push(packs[t.id].shift());
+      }
+      showing[key] = latest[t.id] = packs[t.id].shift();
+    }
+    return showing[key];
+  }
+
   window.Catalog = {
-    GROUPS,
-    TOOLS: T.map(t => ({ id: t[0], group: t[1], name: t[2], about: t[3], jokes: [t[4], t[5]], words: t[6], icon: t[7] })),
+    GROUPS, joke,
+    newJokes: () => { for (const k of Object.keys(showing)) delete showing[k]; },
+    TOOLS: T.map(t => ({ id: t[0], group: t[1], name: t[2], about: t[3], jokes: [t[4], t[5]].concat(MORE[t[0]] || []), words: t[6], icon: t[7] })),
     get: id => window.Catalog.TOOLS.find(t => t.id === id)
   };
 })();

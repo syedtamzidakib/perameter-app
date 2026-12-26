@@ -270,3 +270,4 @@ a.button{text-decoration:none}
 dialog .days{margin-top:6px}dialog .days button{min-height:46px}dialog .more{margin-right:6px}
 .legal{max-width:720px;padding-bottom:60px}.legal h1{margin-bottom:10px}.legal h2{margin:32px 0 8px}.legal p{margin-bottom:12px}.legal a{color:inherit}
 .result .dash{display:none}.result:has(.dash){padding-block:16px}.narrow p+button{margin-top:12px}
+.pair:has(small){align-items:start}

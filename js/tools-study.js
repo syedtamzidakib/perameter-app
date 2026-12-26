@@ -29,7 +29,7 @@ window.Screens.push(function (U) {
     const out = h('div', { class: 'result', role: 'status' }), pct = h('p', { class: 'need', role: 'status' });
     const show = () => {
       const a = L.num(have.value), f = L.num(full.value), t = L.num(want.value);
-      if (a === null || !f || f < 0 || a < 0 || t === null) out.replaceChildren(...big('You need', '–', 'Fill in the boxes above.'));
+      if (a === null || !f || f < 0 || a < 0 || t === null) out.replaceChildren(...big('You need', '–', 'Fill in the boxes to see it.'));
       else {
         const n = Math.ceil((t - a) * 100 - 1e-6) / 100;
         out.replaceChildren(...big('You need', n > f ? 'Too high' : String(Math.max(0, n)), n > f ? 'That would take ' + n + ' out of ' + f + '. Try a lower target.' : n <= 0 ? 'You already have enough marks for this.' : 'out of ' + f + ' in the final'));

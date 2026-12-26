@@ -268,7 +268,7 @@
     return s;
   }
   const toolName = t => t.id === 'gpa' && D().level !== 'university' ? 'GPA calculator' : t.name;
-  const tile = (t, joke) => h('a', { class: 'tile g-' + t.group, href: '#' + t.id }, h('span', { class: 'pic' }, icon(t.icon)), h('b', null, toolName(t)), joke && h('small', { lang: 'bn-Latn' }, t.jokes[0]));
+  const tile = (t, joke) => h('a', { class: 'tile g-' + t.group, href: '#' + t.id }, h('span', { class: 'pic' }, icon(t.icon)), h('b', null, toolName(t)), joke && h('small', { lang: 'bn-Latn' }, Catalog.joke(t, 'tile')));
 
   function tools() {
     const none = h('p', { class: 'muted', hidden: true }, 'No tool matches that. Try a shorter word.');
@@ -300,7 +300,7 @@
   function page(...kids) {
     const t = Catalog.get(current());
     return [h('div', { class: 'band g-' + t.group }, h('div', { class: 'wrap' }, h('div', null, h('a', { class: 'back', href: '#tools' }, 'All tools'), h('h1', { tabindex: -1 }, toolName(t)), h('p', null, t.about)), icon(t.icon))),
-      h('div', { class: 'wrap body g-' + t.group }, kids, h('p', { class: 'joke' }, h('span', { lang: 'bn-Latn' }, t.jokes[1])))];
+      h('div', { class: 'wrap body g-' + t.group }, kids, h('p', { class: 'joke' }, h('span', { lang: 'bn-Latn' }, Catalog.joke(t, 'page'))))];
   }
 
   /* ---- GPA ---- */
@@ -570,6 +570,7 @@
 
   document.getElementById('skip').addEventListener('click', e => { e.preventDefault(); main.focus(); });
   window.addEventListener('hashchange', () => {
+    Catalog.newJokes();
     if (dialog.open) dialog.close();
     render(); window.scrollTo(0, 0);
     const t = main.querySelector('h1'); if (t) t.focus({ preventScroll: true });
