@@ -1,4 +1,4 @@
-/* Drawings made in code: the pera meter's face and the rickshaw painting on the welcome screen. */
+/* The pera meter's face, drawn in code. */
 (function () {
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
@@ -32,21 +32,5 @@
       eye(112), eye(188), line(brow, INK, 6), line(mouth, INK, 7), needle);
   }
 
-  const mirror = (el, w) => { const g = s('g', { transform: 'matrix(-1 0 0 1 ' + w + ' 0)' }); g.append(el); return g; };
-  const bird = () => s('g', null, p('M40 118q18-26 44-14 10-14 18-4l10 3-10 5q-4 22-30 22-24 0-46 14 2-14 14-26z', '#e8306d'), p('M56 116q14-14 26-2-10 12-26 2z', '#ffd43a'), s('circle', { cx: 96, cy: 101, r: 2.5, fill: '#fff' }));
-  const lotus = () => s('g', null, p('M46 240q-34-6-36-32 24 2 36 32zM46 240q34-6 36-32-24 2-36 32z', '#ff9dbd'), p('M46 240q-26-22-14-46 18 14 14 46zM46 240q26-22 14-46-18 14-14 46z', '#f0437f'), p('M46 240q-14-30 0-54 14 24 0 54z', '#ffd3e2'));
-
-  // A river morning in the style of Dhaka's rickshaw paintings. words go on the ribbon.
-  function river(words) {
-    const label = s('text', { x: 161, y: 237, 'text-anchor': 'middle', class: 'ribbon' }); label.append(words);
-    return s('svg', { viewBox: '0 0 322 258', 'aria-hidden': 'true', class: 'river' },
-      p('M0 0h322v258H0z', '#38b6c9'), s('circle', { cx: 161, cy: 118, r: 62, fill: '#ffd43a' }), s('circle', { cx: 161, cy: 118, r: 44, fill: '#ff8a1f' }),
-      p('M0 150q40-46 84-18t74-6 80 2 84 6v60H0z', '#138a4c'), p('M0 164q80-20 161-4t161-2v100H0z', '#1762b8'),
-      line('M20 190q14-8 28 0M274 186q14-8 28 0M222 206q14-8 28 0M76 208q14-8 28 0', '#8fe0f0', 3),
-      p('M112 172q48 26 98 0l-14 22h-70z', '#5e0716'), p('M158 172v-66h5v66z', '#5e0716'), p('M166 108q40 22 34 58h-34z', '#fff'), p('M155 116q-28 22-24 50h24z', '#e8306d'),
-      bird(), mirror(bird(), 322), lotus(), mirror(lotus(), 322),
-      p('M0 0h322v14H0z', '#c8102e'), Array.from({ length: 14 }, (_, i) => p('M' + i * 23 + ' 13a11.500 13 0 0 0 23 0z', ['#ffd43a', '#fff', '#138a4c'][i % 3])),
-      p('M62 222l-16 9 16 13zM260 222l16 9-16 13z', '#e9a800'), p('M62 214h198v34H62z', '#ffd43a'), label);
-  }
-  window.Art = { face, river };
+  window.Art = { face };
 })();

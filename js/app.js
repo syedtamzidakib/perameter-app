@@ -199,8 +199,8 @@
   function welcome() {
     const name = input('', { maxlength: 60, autocomplete: 'given-name' });
     const pick = level => { D().level = level; D().name = name.value.trim(); D().backupAt = Date.now(); save(); keep(); location.hash = '#home'; render(); };
-    return h('div', { class: 'welcome' }, h('div', { class: 'painting' }, Art.river('SHOB PERA EK APP E')), h('div', { class: 'welcome-in' },
-      h('h1', { tabindex: -1 }, 'PERAmeter'),
+    return h('div', { class: 'welcome' }, h('div', { class: 'welcome-in' },
+      Art.face({ level: 0, score: 25 }), h('h1', { tabindex: -1 }, 'PERAmeter'), h('p', { class: 'slogan' }, 'SHOB PERA EK APP E'),
       h('p', null, 'Your classes, exams, assignments and file tools in one place.'),
       field('Your first name (optional)', name),
       h('fieldset', null, h('legend', null, 'Where do you study?'), h('div', { class: 'levels' },
