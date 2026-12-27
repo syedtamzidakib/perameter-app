@@ -126,6 +126,104 @@ window.Screens.push(function (U) {
     return page(p.el, field('What is it for?', preset, 'Every form is different, so check the size yours asks for.'), own, go);
   }
 
+  /* ---- clear up a photo ---- */
+  const MOST = 2.1e6, MOST_4X = 1e6; // Photo pixels. Larger ones run out of memory on phones.
+  function clear() {
+    let img = null, whole = true, wish = '4', box = { x: 0, y: 0, w: 0, h: 0 }, running = null;
+    const view = h('canvas', { role: 'img', 'aria-label': 'Your photo' }), size = input('40', { id: 'zsize', type: 'range', min: 8, max: 100 });
+    const frame = h('div', { class: 'frame', tabindex: 0, role: 'group', 'aria-label': 'Chosen part. Drag it, or use the arrow keys.' });
+    const stage = h('div', { class: 'stage' }, view, frame), info = h('p', { class: 'note', role: 'status' });
+    const all = btn('Whole photo', () => { whole = true; show(); }), some = btn('Just one part', () => {
+      if (whole) { whole = false; place(img.naturalWidth / 2, img.naturalHeight * 0.3); } // faces are usually near the top
+      show();
+    });
+    const part = h('div', null, h('p', { class: 'note' }, 'Drag the box onto the part you want, like a face.'), field('Size of the box', size));
+    const times = select('4', [['2', '2 times larger'], ['4', '4 times larger']], { id: 'ztimes', onchange: () => { wish = times.value; } });
+    const look = select('0.8', [['0.55', 'A little'], ['0.8', 'Normal'], ['1', 'Strong']], { id: 'zlook' });
+    const box1 = h('div', { hidden: true }, h('div', { class: 'chips' }, all, some), stage, part, info, h('div', { class: 'pair' }, field('Make it', times), field('Clean-up', look)));
+    const bar = h('i'), left = h('p', { class: 'note', role: 'status' }), state = h('div', { class: 'going', hidden: true }, h('div', { class: 'meter' }, bar), left, btn('Stop', () => { if (running) running.stop = true; }, 'quiet small'));
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    function place(cx, cy) {
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      if (whole) box = { x: 0, y: 0, w: iw, h: ih };
+      else {
+        const s = Math.max(16, Math.round(Math.min(iw, ih) * size.value / 100));
+        box = { w: Math.min(s, iw), h: Math.min(s, ih) };
+        box.x = Math.round(clamp(cx - box.w / 2, 0, iw - box.w)); box.y = Math.round(clamp(cy - box.h / 2, 0, ih - box.h));
+      }
+      frame.style.left = box.x / iw * 100 + '%'; frame.style.top = box.y / ih * 100 + '%';
+      frame.style.width = box.w / iw * 100 + '%'; frame.style.height = box.h / ih * 100 + '%';
+      const area = box.w * box.h;
+      times.options[1].disabled = area > MOST_4X;
+      times.value = area > MOST_4X ? '2' : wish;
+      info.textContent = area > MOST ? 'This part is already large. Choose a smaller part, like a face.' : box.w + ' × ' + box.h + ' pixels chosen';
+    }
+    const middle = () => [box.x + box.w / 2, box.y + box.h / 2];
+    function show() {
+      all.setAttribute('aria-pressed', String(whole)); some.setAttribute('aria-pressed', String(!whole));
+      frame.hidden = part.hidden = whole; place(...middle());
+    }
+    size.addEventListener('input', () => place(...middle()));
+    const at = e => { const r = view.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * img.naturalWidth, (e.clientY - r.top) / r.height * img.naturalHeight]; };
+    view.addEventListener('click', e => { if (!whole) place(...at(e)); });
+    let hold = null;
+    frame.addEventListener('pointerdown', e => { const p = at(e), m = middle(); hold = [m[0] - p[0], m[1] - p[1]]; frame.setPointerCapture(e.pointerId); });
+    frame.addEventListener('pointermove', e => { if (hold) { const p = at(e); place(p[0] + hold[0], p[1] + hold[1]); } });
+    for (const ev of ['pointerup', 'pointercancel']) frame.addEventListener(ev, () => { hold = null; });
+    frame.addEventListener('keydown', e => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
+      e.preventDefault(); const m = middle(), s = Math.max(1, box.w / 10); place(m[0] + d[0] * s, m[1] + d[1] * s);
+    });
+
+    let turn = 0;
+    const p = picker(Object.assign({
+      label: 'Choose a photo', hint: 'It stays on your device', changed: async files => {
+        const mine = ++turn; img = null; box1.hidden = true; if (running) running.stop = true;
+        if (!files.length) return;
+        try {
+          const i = await Files.image(files[0]); if (mine !== turn) return;
+          img = i; const k = Math.min(1, 1200 / Math.max(i.naturalWidth, i.naturalHeight));
+          view.width = Math.max(1, i.naturalWidth * k); view.height = Math.max(1, i.naturalHeight * k); view.getContext('2d').drawImage(i, 0, 0, view.width, view.height);
+          stage.style.maxWidth = 'min(100%, calc(62vh * ' + i.naturalWidth / i.naturalHeight + '))';
+          whole = i.naturalWidth * i.naturalHeight <= MOST; box = { x: 0, y: 0, w: i.naturalWidth, h: i.naturalHeight }; box1.hidden = false; show();
+        } catch (e) { if (mine === turn) p.fail = e.message; }
+      }
+    }, PIC));
+
+    const go = btn('Clear up photo', () => work(go, async () => {
+      need(p, 'a photo');
+      if (!img) throw new Error(p.fail || 'Your photo is still opening. Try again in a moment.');
+      if (box.w * box.h > MOST) throw new Error('This part is already large. Choose “Just one part” and make the box smaller.');
+      const mine = running = { stop: false };
+      state.hidden = false;
+      try {
+        const r = await Sharpen.run(img, {
+          box, scale: +times.value, strength: +look.value, stopped: () => mine.stop || !go.isConnected, progress: (done, secs) => {
+            bar.style.width = done * 100 + '%';
+            left.textContent = secs === null ? 'Getting ready. The first time takes longer.' : secs < 1 ? 'Nearly done' : 'About ' + (secs < 90 ? Math.ceil(secs) + ' seconds' : Math.ceil(secs / 60) + ' minutes') + ' left';
+          }
+        });
+        if (!r) return go.isConnected ? 'Stopped' : '';
+        const blob = await new Promise((ok, no) => r.after.toBlob(b => b ? ok(b) : no(new Error('This photo is too large for your device. Choose a smaller part.')), 'image/jpeg', .93));
+        saveCard(state, blob, fileName(p.files[0].name) + ' clear.jpg', r.after.width + ' × ' + r.after.height + ' pixels');
+        document.querySelector('.ready h2').after(compare(r.before, r.after));
+      } finally { state.hidden = true; if (running === mine) running = null; }
+    }), 'main wide');
+    return page(p.el, box1, go, state, h('p', { class: 'note' }, 'It can’t bring back the real original. It cleans the photo and guesses the missing detail, so a very small face may not look exactly like the person. Don’t use it to prove who someone is.'),
+      h('p', { class: 'note' }, 'For full quality, ask the sender to send the photo again as a document in WhatsApp.'));
+  }
+  // Drag to see the old photo on the left and the new one on the right.
+  function compare(before, after) {
+    const slide = input('50', { id: 'zcompare', type: 'range', min: 0, max: 100, oninput: () => set() });
+    const set = () => { after.style.clipPath = 'inset(0 0 0 ' + slide.value + '%)'; mark.style.left = slide.value + '%'; };
+    const mark = h('div', { class: 'mark' });
+    before.setAttribute('aria-hidden', 'true'); after.setAttribute('role', 'img'); after.setAttribute('aria-label', 'Your cleared-up photo');
+    const el = h('div', { class: 'compare' }, h('div', { class: 'both' }, before, after, mark), h('div', { class: 'ends', 'aria-hidden': 'true' }, h('span', null, 'Before'), h('span', null, 'After')), slide);
+    slide.setAttribute('aria-label', 'Slide to compare before and after'); set();
+    return el;
+  }
+
   let qrState = { kind: 'text', text: '', ssid: '', pass: '', lock: 'WPA' };
   function qr() {
     const q = qrState, c = h('canvas', { width: 600, height: 600, role: 'img', 'aria-label': 'Your QR code' });
@@ -160,5 +258,5 @@ window.Screens.push(function (U) {
     return page(h('div', { class: 'split even' }, h('div', null, field('Make a code for', kind), textBox, wifi), h('aside', null, h('div', { class: 'sheet' }, c), msg, go)));
   }
 
-  return { merge, extract, rotate, numbers, 'images-pdf': imagesPdf, photo, qr };
+  return { merge, extract, rotate, numbers, 'images-pdf': imagesPdf, photo, clear, qr };
 });

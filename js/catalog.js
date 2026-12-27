@@ -24,6 +24,7 @@
     ['images-pdf', 'pdf', 'Photos to PDF', 'Turn photos of your work into one file, with a scanned look if you like.', 'Last bench theke tola board er chobi, ekhon PDF.', 'Submit korar age dekho selfie dhuke geche kina. Teacher er oita dorkar nai.', 'scan image camera jpg', 'M3 7h4l2-3h6l2 3h4v13H3zM12 16.500a3.500 3.500 0 1 0-.01 0z'],
 
     ['photo', 'photo', 'Resize a photo', 'Get the exact size, format or KB a form asks for.', 'KB komate pari. Chuler cut thik korte pari na.', '100 KB er niche keno? Keu jane na. Form nijeo na.', 'compress passport signature jpg png webp convert', 'M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6'],
+    ['clear', 'photo', 'Clear up a photo', 'Make a blurry WhatsApp photo or screenshot larger and clearer.', 'WhatsApp chobi ke khaise. Ami ektu ferot anlam.', 'Jhapsha chobi, porishkar jhamela.', 'enhance upscale resolution quality blur unblur sharpen face hd whatsapp screenshot noise zoom', 'M3 6h12v14H3zM3 16l4-4 5 5M19 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z'],
     ['qr', 'photo', 'QR code', 'Make a QR code for a link, some text or your Wi-Fi.', 'Basar Wi-Fi password ar bolte hobe na.', 'Scan korle taka ashe na. Ami o try korsi.', 'wifi link barcode', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6M17 17h.01'],
 
     ['spend', 'money', 'Spending', 'Write down what you spend and see where it went.', 'Mash er 5 tarikh. Taka kothay gelo?', 'Fuchka alada category hoya uchit chilo.', 'expense budget taka money tracker', 'M3 7h18v12H3zM3 11h18M7 15h4'],
@@ -53,6 +54,7 @@
     'images-pdf': ['Hater lekha doctor er moto? PDF e o doctor er moto thakbe.', 'Alo te chobi tolo. Ghorer light off kore na.', 'Board er chobi 200 ta. Pora hoise 0 ta.', 'Scanner er dokan ektu mon kharap korbe.', 'Angul ta chobir moddhe ashche. Hi, angul.', 'Khata te cha er daag? Eta “antique” look.'],
 
     photo: ['Passport photo te shobai ektu obak. Keno, keu jane na.', 'Form bole 100 KB, photo bole 8 MB. Jhogra mitailam.', 'Signature ta chhoto hoise, tomar daam na.', 'Hasho. Na, form er photo te hasha nishedh.', '300 × 300 e pura personality dhore na. Jani.', 'Website bolbe “invalid size”. Ei bar bolbe na, asha kori.'],
+    clear: ['Group photo te tomar chokh bondho? Oita thik hobe na.', '“HD te pathao” bolleo keu pathay na.', 'Zoom kore dekho. Ha, oita i tumi.', 'Screenshot er screenshot er screenshot. Koto ager jinish?', '144p jibon theke 1080p shopno.', 'CID er moto “enhance” bolte paro. Kaj ami korbo.'],
     qr: ['Mehman ashe, age Wi-Fi chay, pore pani.', 'Dekhte pixel er khichuri, kintu kaj kore.', 'Neighbour ke dekhaio na. Net slow hobe.', 'Scan koro. Rickroll o hote pare, bondhu bujhe scan koro.', 'Password “12345678” chilo? QR o lojja paise.', 'Presentation er shesh slide e dao. Shobai phone ber korbe.'],
 
     spend: ['“Ektu khai” er mot khoroch dekhe boshe porba.', 'Rickshaw bhara 20 bolsilo. Namar por 40.', 'Offer chilo, tai lagbe na jinish ta o kinsi.', 'Taka gache dhore na. Dhorle gach ta o bhara ditam.', 'Cha 10 taka. Dine 7 bar. Math ta koro na.', 'Mash er shuru te raja, sheshe dim bhaji.'],
