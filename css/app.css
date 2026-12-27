@@ -327,14 +327,3 @@ body:has(.stripe){padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
 .days [aria-pressed=true]{background:var(--mood)}
 [data-mood=full] .needle,[data-mood=full] .needle::before{background:#fff}
 @media(max-width:559px){.levels button:last-child{grid-column:1/-1}}
-
-/* clear up a photo */
-.stage{position:relative;margin:14px auto 10px;width:100%}.stage canvas{display:block;width:100%;height:auto;border-radius:6px}
-.frame{position:absolute;border:3px solid #fff;outline:3px solid #17181c;cursor:move;touch-action:none;min-width:30px;min-height:30px;box-shadow:0 0 0 1.5px #17181c inset}
-.stage .frame:focus-visible{outline:4px solid var(--c)}
-input[type=range]{padding:0;border:0;min-height:44px;accent-color:var(--ink);background:none}
-.going{margin-top:16px}.going .meter{background:var(--fill);border:1.5px solid var(--ink);margin:0 0 8px}.going .meter i{background:var(--c);transition:width .2s}.going button{margin-top:8px}
-.compare{margin:12px 0}.both{position:relative;overflow:hidden;border-radius:6px}.both canvas{display:block;width:100%;height:auto}.both canvas+canvas{position:absolute;inset:0}
-.mark{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1.5px #17181c}
-.ends{display:flex;justify-content:space-between;font-weight:650;margin-top:8px}
-.body>.main+.going+.note,.body .wide~.note{margin-top:16px}.body .note+.note{margin-top:10px}
